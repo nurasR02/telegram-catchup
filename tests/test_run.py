@@ -57,3 +57,11 @@ def test_run_does_not_advance_state_when_advance_is_off(tmp_path):
     assert run(lambda: [fake(1, "hi")], lambda t: "SUM", sent.append, p, advance_state=False) == "sent"
     assert sent == ["SUM"]
     assert read_state(p) == 0
+
+
+def test_run_sends_nothing_and_holds_state_when_summary_is_empty(tmp_path):
+    p = tmp_path / "s.json"
+    sent = []
+    assert run(lambda: [fake(1, "hi")], lambda t: "   ", sent.append, p) == "nothing-new"
+    assert sent == []
+    assert read_state(p) == 0

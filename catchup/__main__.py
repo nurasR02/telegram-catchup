@@ -1,6 +1,5 @@
 """Entry point: read what you missed in one Telegram group, summarize, deliver."""
 
-import asyncio
 import os
 import sys
 from pathlib import Path
@@ -28,7 +27,12 @@ def run(fetch, summarize_fn, send_fn, state_path, advance_state=True):
     new = select_new(fetch(), read_state(state_path))
     if not new:
         return "nothing-new"
-    send_fn(summarize_fn(format_messages(new)))
+    summary = summarize_fn(format_messages(new))
+    if not summary.strip():
+        # An empty summary would be rejected by Telegram; hold the marker and
+        # let the next run try these messages again.
+        return "nothing-new"
+    send_fn(summary)
     if advance_state:
         write_state(state_path, new[-1].id)
     return "sent"
@@ -36,14 +40,22 @@ def run(fetch, summarize_fn, send_fn, state_path, advance_state=True):
 
 def _env(name, default=None):
     value = os.environ.get(name, default)
-    if value is None:
+    if not value:  # an empty value is as broken as a missing one, and harder to spot
         sys.exit(f"missing environment variable: {name}")
     return value
 
 
-async def _fetch(client, group):
-    """Unread messages, oldest first. Never marks the chat read."""
+async def _fetch(client, group, last_id):
+    """Messages we have not summarized yet, newest first. Never marks the chat read.
+
+    Anchored on last_id rather than sized by unread_count: a window of "the
+    newest unread_count messages" would drop a genuinely unread message for
+    every message that arrives between the two API calls, and the state would
+    then advance past it, so no later run could recover it.
+    """
     entity = await client.get_entity(group)
+    if last_id:
+        return await client.get_messages(entity, limit=MAX_MESSAGES, min_id=last_id)
     unread = 0
     async for dialog in client.iter_dialogs():
         if dialog.entity.id == entity.id:
@@ -73,8 +85,11 @@ def main():
         str(STATE_DIR / "catchup"), int(_env("TG_API_ID")), _env("TG_API_HASH")
     )
 
+    state_path = STATE_DIR / "state.json"
     with client:
-        messages = client.loop.run_until_complete(_fetch(client, group))
+        messages = client.loop.run_until_complete(
+            _fetch(client, group, read_state(state_path))
+        )
         outcome = run(
             lambda: messages,
             lambda transcript: summarize(
@@ -83,7 +98,7 @@ def main():
             print if dry_run else (
                 lambda text: send_telegram(text, bot_token=bot_token, chat_id=chat_id)
             ),
-            STATE_DIR / "state.json",
+            state_path,
             advance_state=not dry_run,
         )
     if outcome == "nothing-new":

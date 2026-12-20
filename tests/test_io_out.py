@@ -52,3 +52,10 @@ def test_summarize_openai_style_reads_choices_message(stub_urlopen):
     assert out == "a summary"
     assert stub_urlopen.last_url() == "https://x/v1/chat/completions"
     assert stub_urlopen.last_headers()["Authorization"] == "Bearer K"
+
+
+def test_split_for_telegram_counts_utf16_units_not_characters():
+    # Telegram counts UTF-16 code units; each non-BMP emoji costs 2.
+    text = "\n".join("X" * 60 + "\U0001f600" * 20 for _ in range(60))
+    chunks = split_for_telegram(text)
+    assert all(len(c.encode("utf-16-le")) // 2 <= 4096 for c in chunks)
