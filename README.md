@@ -88,3 +88,11 @@ fails, the marker is not advanced, so the next run retries the same messages.
 
 - `unread_count` for the configured group on a real account: _(fill in after
   the first run — see the design doc, which flags this as unverified)_
+
+## One-command run
+
+```bash
+cp .env.example .env   # fill in your values
+./run.sh --dry-run     # print the summary, send nothing
+./run.sh               # send it to your bot chat
+```
