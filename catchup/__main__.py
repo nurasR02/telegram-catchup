@@ -45,6 +45,18 @@ def _env(name, default=None):
     return value
 
 
+async def _groups(client):
+    """Every group and channel you are in, with its numeric id.
+
+    A private group has no @username, so its id is the only way to name it.
+    """
+    found = []
+    async for dialog in client.iter_dialogs():
+        if dialog.is_group or dialog.is_channel:
+            found.append((dialog.name, dialog.entity.id, dialog.unread_count))
+    return found
+
+
 async def _fetch(client, group, last_id):
     """Messages we have not summarized yet, newest first. Never marks the chat read.
 
@@ -70,6 +82,19 @@ def main():
     from telethon import TelegramClient
 
     dry_run = "--dry-run" in sys.argv[1:]
+
+    if "--list-groups" in sys.argv[1:]:
+        client = TelegramClient(
+            str(STATE_DIR / "catchup"), int(_env("TG_API_ID")), _env("TG_API_HASH")
+        )
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        with client:
+            for name, entity_id, unread in client.loop.run_until_complete(
+                _groups(client)
+            ):
+                print(f"{entity_id}\t{unread} unread\t{name}")
+        return
+
     style = os.environ.get("LLM_STYLE", "anthropic")
     if style not in DEFAULT_BASE_URL:
         sys.exit(f"LLM_STYLE must be 'anthropic' or 'openai', not {style!r}")

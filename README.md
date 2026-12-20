@@ -53,7 +53,28 @@ Reading the group never marks it read. Your blue unread line stays where it is.
 | `LLM_MODEL` | no | defaults to `claude-haiku-5-5` / `gpt-4o-mini` |
 
 Any OpenAI-compatible endpoint works: set `LLM_STYLE=openai` and point
-`LLM_BASE_URL` at it.
+`LLM_BASE_URL` at it. For NVIDIA NIM / Nemotron:
+
+```
+LLM_STYLE=openai
+LLM_BASE_URL=https://integrate.api.nvidia.com/v1
+LLM_MODEL=nvidia/nemotron-3-super-120b-a12b
+```
+
+Copy the exact model id from the model's page on build.nvidia.com — the
+catalog changes.
+
+## Finding a private group's id
+
+A private group has no `@username`. Print the id of every group you are in:
+
+```bash
+./run.sh --list-groups          # Windows: .\run.ps1 --list-groups
+```
+
+Each line is `id<TAB>N unread<TAB>name`. Put the id in `TG_GROUP` (group ids
+are negative, e.g. `-1001234567890`). This needs only `TG_API_ID` and
+`TG_API_HASH`, so you can run it before the rest of `.env` is filled.
 
 State lives in `~/.local/state/telegram-catchup/` — the Telethon session and a
 one-line `state.json` holding the last summarized message id.
