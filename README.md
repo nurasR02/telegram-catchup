@@ -91,8 +91,32 @@ fails, the marker is not advanced, so the next run retries the same messages.
 
 ## One-command run
 
+macOS / Linux:
+
 ```bash
 cp .env.example .env   # fill in your values
 ./run.sh --dry-run     # print the summary, send nothing
 ./run.sh               # send it to your bot chat
 ```
+
+Windows (PowerShell):
+
+```powershell
+Copy-Item .env.example .env   # fill in your values
+.\run.ps1 --dry-run           # print the summary, send nothing
+.\run.ps1                     # send it to your bot chat
+```
+
+If PowerShell refuses to run the script, allow local scripts once:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+## Windows setup
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -e .
+```
+
+For the hourly schedule, use Task Scheduler instead of cron: create a basic
+task, repeat hourly, action `powershell.exe` with arguments
+`-File C:\path\to\telegram-catchup\run.ps1`.
