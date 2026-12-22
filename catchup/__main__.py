@@ -82,12 +82,13 @@ def main():
     from telethon import TelegramClient
 
     dry_run = "--dry-run" in sys.argv[1:]
+    # Before any TelegramClient: it opens its session file on construction.
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
 
     if "--list-groups" in sys.argv[1:]:
         client = TelegramClient(
             str(STATE_DIR / "catchup"), int(_env("TG_API_ID")), _env("TG_API_HASH")
         )
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
         with client:
             for name, entity_id, unread in client.loop.run_until_complete(
                 _groups(client)
@@ -105,7 +106,6 @@ def main():
     bot_token = _env("TG_BOT_TOKEN") if not dry_run else os.environ.get("TG_BOT_TOKEN", "")
     chat_id = _env("TG_MY_CHAT_ID") if not dry_run else os.environ.get("TG_MY_CHAT_ID", "")
 
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
     client = TelegramClient(
         str(STATE_DIR / "catchup"), int(_env("TG_API_ID")), _env("TG_API_HASH")
     )
