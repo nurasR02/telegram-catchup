@@ -45,6 +45,11 @@ def _env(name, default=None):
     return value
 
 
+def _group_ref(value):
+    """A numeric id must reach Telethon as an int; anything else is a username."""
+    return int(value) if value.lstrip("-").isdigit() else value
+
+
 async def _groups(client):
     """Every group and channel you are in, with its numeric id.
 
@@ -53,7 +58,7 @@ async def _groups(client):
     found = []
     async for dialog in client.iter_dialogs():
         if dialog.is_group or dialog.is_channel:
-            found.append((dialog.name, dialog.entity.id, dialog.unread_count))
+            found.append((dialog.name, dialog.id, dialog.unread_count))
     return found
 
 
@@ -102,7 +107,7 @@ def main():
     api_key = _env("LLM_API_KEY")
     base_url = os.environ.get("LLM_BASE_URL", DEFAULT_BASE_URL[style]).rstrip("/")
     model = os.environ.get("LLM_MODEL", DEFAULT_MODEL[style])
-    group = _env("TG_GROUP")
+    group = _group_ref(_env("TG_GROUP"))
     bot_token = _env("TG_BOT_TOKEN") if not dry_run else os.environ.get("TG_BOT_TOKEN", "")
     chat_id = _env("TG_MY_CHAT_ID") if not dry_run else os.environ.get("TG_MY_CHAT_ID", "")
 
